@@ -7,7 +7,7 @@
 
 import Foundation
 
-enum TimeFormat {
+nonisolated enum TimeFormat {
     /// 시:분 (예: 09:03).
     static func clock(_ date: Date) -> String {
         let f = DateFormatter()

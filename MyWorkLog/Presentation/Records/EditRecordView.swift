@@ -88,6 +88,7 @@ struct EditRecordView: View {
                     ) {
                         Task {
                             if await model.save() {
+                                container.events.send(.sessionsChanged)
                                 onSaved()
                                 dismiss()
                             }

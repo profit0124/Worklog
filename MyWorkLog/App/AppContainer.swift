@@ -15,6 +15,7 @@ import Foundation
 final class AppContainer {
     let workplaceUseCase: WorkplaceUseCase
     let workSessionUseCase: WorkSessionUseCase
+    let events = AppEvents()
 
     init() {
         let database: Database

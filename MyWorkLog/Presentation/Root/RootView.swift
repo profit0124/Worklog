@@ -33,7 +33,10 @@ struct RootView: View {
             WorkplaceCreateView(
                 useCase: container.workplaceUseCase,
                 isOnboarding: true,
-                onComplete: { model.didFinishOnboarding() }
+                onComplete: {
+                    container.events.send(.workplacesChanged)
+                    model.didFinishOnboarding()
+                }
             )
         }
     }

@@ -45,7 +45,17 @@ struct HomeView: View {
                 RecordDetailView(container: container, session: session)
             }
         }
-        .task { await model.load() }
+        .task {
+            await model.load()
+            // 근무지/세션 변경 이벤트를 구독해 재로딩한다.
+            // (온보딩·Workplace 추가·삭제, Records에서의 기록 수정·삭제 등)
+            for await event in container.events.stream() {
+                switch event {
+                case .workplacesChanged, .sessionsChanged:
+                    await model.load()
+                }
+            }
+        }
         .refreshable { await model.load() }
     }
 }

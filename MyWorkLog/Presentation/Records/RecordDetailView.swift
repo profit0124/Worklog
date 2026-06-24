@@ -63,7 +63,12 @@ struct RecordDetailView: View {
         }
         .confirmationDialog("이 기록을 삭제할까요?", isPresented: $showDeleteConfirm, titleVisibility: .visible) {
             Button("삭제", role: .destructive) {
-                Task { if await model.delete() { dismiss() } }
+                Task {
+                    if await model.delete() {
+                        container.events.send(.sessionsChanged)
+                        dismiss()
+                    }
+                }
             }
             Button("취소", role: .cancel) {}
         }

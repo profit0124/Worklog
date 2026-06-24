@@ -45,7 +45,10 @@ struct WorkplaceListView: View {
                     WorkplaceCreateView(
                         useCase: container.workplaceUseCase,
                         isOnboarding: false,
-                        onComplete: { Task { await model.load() } }
+                        onComplete: {
+                            container.events.send(.workplacesChanged)
+                            Task { await model.load() }
+                        }
                     )
                 }
                 .presentationBackground(AppColor.background)
@@ -79,7 +82,10 @@ struct WorkplaceListView: View {
             }
             Spacer()
             Button {
-                Task { await model.delete(workplace) }
+                Task {
+                    await model.delete(workplace)
+                    container.events.send(.workplacesChanged)
+                }
             } label: {
                 Image(systemName: "trash")
                     .foregroundStyle(AppColor.danger)

@@ -48,7 +48,7 @@ nonisolated public struct WorkSession: Identifiable, Sendable, Equatable, Hashab
 
 // MARK: - 계산 프로퍼티
 
-public extension WorkSession {
+nonisolated public extension WorkSession {
     /// 현재 상태 — 저장값이 아니라 `clockOutAt` 과 `breaks` 로부터 계산한다.
     ///
     /// 영속 세션은 `.ready` 가 될 수 없다(세션이 존재하면 최소 active).
@@ -87,7 +87,7 @@ public extension WorkSession {
 
 // MARK: - 상태 전이 (도메인 로직)
 
-public extension WorkSession {
+nonisolated public extension WorkSession {
     /// 근무를 일시정지한다. (active → paused) 진행 중 휴게를 추가하면 status가 따라온다.
     mutating func pause(at date: Date = .now) {
         guard status == .active else { return }

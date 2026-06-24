@@ -57,7 +57,15 @@ struct RecordsView: View {
                 .presentationBackground(AppColor.background)
             }
         }
-        .task { await model.load() }
+        .task {
+            await model.load()
+            // 기록 추가/수정/삭제 이벤트를 구독해 목록을 다시 로드한다.
+            for await event in container.events.stream() {
+                if case .sessionsChanged = event {
+                    await model.load()
+                }
+            }
+        }
     }
 
     private var monthBar: some View {
