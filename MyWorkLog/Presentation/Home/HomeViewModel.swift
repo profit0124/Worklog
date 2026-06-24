@@ -40,21 +40,24 @@ final class HomeViewModel {
             let calendar = Calendar.current
             let start = calendar.startOfDay(for: .now)
             let end = calendar.date(byAdding: .day, value: 1, to: start) ?? start
+            // "오늘 완료 기록"은 오늘 범위로 조회(보조 표시용).
             let todaySessions = try await sessionUseCase.sessions(from: start, to: end)
 
-            cards = workplaces.map { workplace in
-                let related = todaySessions.filter { $0.workplaceId == workplace.id }
-                let active = related.first(where: { $0.isInProgress })
-                let completed = related
-                    .filter { $0.status == .completed }
+            var newCards: [Card] = []
+            for workplace in workplaces {
+                // 진행 중 세션은 날짜 무관으로 조회한다 — 어제 출근해 자정을 넘겨도 복원되도록.
+                let active = try await sessionUseCase.activeSession(workplaceId: workplace.id)
+                let completed = todaySessions
+                    .filter { $0.workplaceId == workplace.id && $0.status == .completed }
                     .sorted { $0.clockInAt > $1.clockInAt }
-                return Card(
+                newCards.append(Card(
                     workplace: workplace,
                     activeSession: active,
                     latestCompletedToday: completed.first,
                     completedCountToday: completed.count
-                )
+                ))
             }
+            cards = newCards
         } catch {
             errorMessage = "현재 상태를 불러오지 못했습니다."
         }
