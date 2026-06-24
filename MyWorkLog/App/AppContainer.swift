@@ -19,7 +19,13 @@ final class AppContainer {
     init() {
         let database: Database
         do {
-            database = try Database()
+            let isStoredInMemoryOnly: Bool
+            #if DEBUG
+            isStoredInMemoryOnly = true
+            #else
+            isStoredInMemoryOnly = false
+            #endif
+            database = try Database(isStoredInMemoryOnly: isStoredInMemoryOnly)
         } catch {
             // 영속 저장소 초기화 실패는 앱이 동작할 수 없는 치명적 상황.
             fatalError("Database 초기화 실패: \(error)")
