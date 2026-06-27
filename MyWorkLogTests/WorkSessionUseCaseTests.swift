@@ -73,6 +73,26 @@ struct WorkSessionUseCaseTests {
         #expect(second.status == .active)
     }
 
+    @Test("startScheduledBreak: 즉시 PAUSED + 예약 종료시각 영속")
+    func startScheduledBreak() async throws {
+        let useCase = try makeUseCase()
+        let workplaceId = UUID()
+        let session = try await useCase.clockIn(workplaceId: workplaceId)
+
+        let result = try await useCase.startScheduledBreak(sessionId: session.id, minutes: 60, note: "점심")
+        #expect(result.status == .paused)               // 예약 시각(60분 뒤) 전이라 진행 중
+        #expect(result.breaks.count == 1)
+        #expect(result.breaks[0].note == "점심")
+        #expect(result.breaks[0].isScheduled)
+        #expect(result.breaks[0].scheduledEnd != nil)
+
+        // 영속 확인
+        let fetched = try #require(try await useCase.session(id: session.id))
+        #expect(fetched.breaks.count == 1)
+        #expect(fetched.breaks[0].scheduledEnd != nil)
+        #expect(fetched.status == .paused)
+    }
+
     @Test("pause: 없는 세션은 sessionNotFound")
     func pauseNotFound() async throws {
         let useCase = try makeUseCase()

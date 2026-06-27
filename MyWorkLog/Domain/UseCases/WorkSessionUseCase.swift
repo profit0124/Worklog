@@ -29,6 +29,8 @@ nonisolated public protocol WorkSessionUseCase: Sendable {
     func resume(sessionId: UUID) async throws -> WorkSession
     /// 퇴근.
     func clockOut(sessionId: UUID) async throws -> WorkSession
+    /// 예약 재개가 걸린 휴게를 지금 시작한다(프리셋 원탭용). active → paused, `minutes` 뒤 자동 재개.
+    func startScheduledBreak(sessionId: UUID, minutes: Int, note: String?) async throws -> WorkSession
 
     /// 식별자로 단일 세션 조회(없으면 nil).
     func session(id: UUID) async throws -> WorkSession?
@@ -73,6 +75,10 @@ nonisolated public final class WorkSessionUseCaseImpl: WorkSessionUseCase {
 
     public func clockOut(sessionId: UUID) async throws -> WorkSession {
         try await mutate(sessionId) { $0.clockOut() }
+    }
+
+    public func startScheduledBreak(sessionId: UUID, minutes: Int, note: String?) async throws -> WorkSession {
+        try await mutate(sessionId) { $0.startScheduledBreak(minutes: minutes, note: note) }
     }
 
     public func session(id: UUID) async throws -> WorkSession? {

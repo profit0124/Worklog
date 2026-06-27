@@ -104,6 +104,22 @@ nonisolated public extension WorkSession {
         updatedAt = date
     }
 
+    /// 예약 재개가 걸린 휴게를 지금 시작한다. (active → paused)
+    ///
+    /// 점심·저녁 같은 프리셋을 원탭으로 시작할 때 사용한다. 지금(`date`)부터 휴게가 시작되고
+    /// `date + minutes`에 자동 재개가 예약된다. 예약 시각 전에는 PAUSED, 지나면 자동으로 ACTIVE가
+    /// 된다(파생). `[재개]`로 더 일찍 종료할 수도 있다.
+    mutating func startScheduledBreak(minutes: Int, note: String? = nil, at date: Date = .now) {
+        guard status == .active, minutes > 0 else { return }
+        breaks.append(BreakInterval(
+            startedAt: date,
+            endedAt: nil,
+            scheduledEnd: date.addingTimeInterval(TimeInterval(minutes) * 60),
+            note: note
+        ))
+        updatedAt = date
+    }
+
     /// 퇴근 처리한다. 진행 중 휴게가 있으면 함께 종료한다. clockOutAt 설정으로 status는 completed가 된다.
     mutating func clockOut(at date: Date = .now) {
         guard clockOutAt == nil else { return }

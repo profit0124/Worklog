@@ -102,6 +102,73 @@ struct WorkSessionEntityTests {
         #expect(session.clockOutAt == t(8))
     }
 
+    // MARK: startScheduledBreak (프리셋 예약 휴게)
+
+    @Test("startScheduledBreak: 즉시 PAUSED + 예약 종료시각 설정")
+    func startScheduledBreak() {
+        // scheduledEnd는 실제 Date.now와 비교되므로 미래 시각(now 기준)으로 시작한다.
+        var session = makeSession()
+        let now = Date.now
+        session.startScheduledBreak(minutes: 60, note: "점심", at: now)
+        #expect(session.status == .paused)          // 예약 시각(now+60분) 전이라 진행 중
+        #expect(session.breaks.count == 1)
+        #expect(session.breaks[0].startedAt == now)
+        #expect(session.breaks[0].endedAt == nil)
+        #expect(session.breaks[0].scheduledEnd == now.addingTimeInterval(60 * 60))
+        #expect(session.breaks[0].note == "점심")
+        #expect(session.breaks[0].isScheduled)
+        #expect(session.updatedAt == now)
+    }
+
+    @Test("startScheduledBreak: 예약 시각이 지나면 자동 재개(ACTIVE), 휴게=minutes")
+    func scheduledBreakAutoResumes() {
+        var session = WorkSession(workplaceId: workplaceId, clockInAt: Date.now.addingTimeInterval(-3 * 3600))
+        // 2시간 전 시작, 1시간 전 예약 종료 → 이미 자동 재개됨
+        session.breaks = [BreakInterval(
+            startedAt: Date.now.addingTimeInterval(-2 * 3600),
+            endedAt: nil,
+            scheduledEnd: Date.now.addingTimeInterval(-1 * 3600)
+        )]
+        #expect(session.status == .active)          // 예약 시각 지남 → 자동 재개
+        #expect(session.ongoingBreak == nil)
+        #expect(abs(session.breakDuration - 3600) < 1) // scheduledEnd - startedAt = 1시간
+    }
+
+    @Test("startScheduledBreak: 예약 전이면 진행 중(PAUSED)으로 카운트")
+    func scheduledBreakOngoingBeforeEnd() {
+        var session = makeSession()
+        session.breaks = [BreakInterval(
+            startedAt: Date.now.addingTimeInterval(-600), // 10분 전 시작
+            endedAt: nil,
+            scheduledEnd: Date.now.addingTimeInterval(3000) // 50분 뒤 예약
+        )]
+        #expect(session.status == .paused)
+        #expect(session.ongoingBreak != nil)
+    }
+
+    @Test("startScheduledBreak: 재개로 예약보다 일찍 종료 가능")
+    func scheduledBreakEarlyResume() {
+        var session = makeSession()
+        let now = Date.now
+        session.startScheduledBreak(minutes: 60, at: now)   // 예약 now+60분(미래) → paused
+        #expect(session.status == .paused)
+        let resumeAt = now.addingTimeInterval(30 * 60)
+        session.resume(at: resumeAt)                         // 30분 만에 조기 재개
+        #expect(session.status == .active)
+        #expect(session.breaks[0].endedAt == resumeAt)       // 명시 종료가 우선
+        #expect(session.breaks[0].duration == 30 * 60)
+    }
+
+    @Test("startScheduledBreak: active 아님/0분 이하면 무시")
+    func startScheduledBreakIgnored() {
+        var session = makeSession()
+        session.startScheduledBreak(minutes: 0, at: t(3))
+        #expect(session.breaks.isEmpty)
+        session.pause(at: t(1)) // 이미 paused
+        session.startScheduledBreak(minutes: 60, at: t(2))
+        #expect(session.breaks.count == 1) // pause로 만든 1개뿐, 예약 추가 안 됨
+    }
+
     // MARK: 계산 프로퍼티
 
     @Test("durations: 총 8h, 휴게 1h, 실근무 7h")

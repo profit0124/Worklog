@@ -51,6 +51,26 @@ struct ModelMappingTests {
         #expect(result == entity)
     }
 
+    @Test("BreakPreset round-trip")
+    func breakPresetRoundTrip() {
+        let entity = BreakPreset(name: "점심", minutes: 60)
+        let result = BreakPresetModel.make(from: entity, order: 0).toDomain()
+        #expect(result == entity)
+    }
+
+    @Test("BreakInterval round-trip (예약 휴게 scheduledEnd 포함)")
+    func scheduledBreakRoundTrip() {
+        let entity = BreakInterval(
+            startedAt: t0,
+            endedAt: nil,
+            scheduledEnd: t0.addingTimeInterval(3600),
+            note: "점심"
+        )
+        let result = BreakIntervalModel.make(from: entity).toDomain()
+        #expect(result == entity)
+        #expect(result.scheduledEnd == t0.addingTimeInterval(3600))
+    }
+
     @Test("WorkSession round-trip (휴게 포함, 시작순 정렬)")
     func sessionRoundTrip() {
         let later = BreakInterval(startedAt: t0.addingTimeInterval(7200), endedAt: t0.addingTimeInterval(9000))

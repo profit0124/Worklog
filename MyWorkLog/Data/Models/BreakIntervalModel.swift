@@ -13,6 +13,8 @@ nonisolated final class BreakIntervalModel {
     @Attribute(.unique) var id: UUID
     var startedAt: Date
     var endedAt: Date?
+    /// 프리셋 휴게의 예약 재개 시각(자동 재개). 일반 일시정지는 nil.
+    var scheduledEnd: Date?
     var note: String?
 
     /// 소속 세션. 세션 삭제 시 함께 삭제(cascade)된다.
@@ -22,12 +24,14 @@ nonisolated final class BreakIntervalModel {
         id: UUID,
         startedAt: Date,
         endedAt: Date?,
+        scheduledEnd: Date?,
         note: String?,
         session: WorkSessionModel? = nil
     ) {
         self.id = id
         self.startedAt = startedAt
         self.endedAt = endedAt
+        self.scheduledEnd = scheduledEnd
         self.note = note
         self.session = session
     }
@@ -41,6 +45,7 @@ extension BreakIntervalModel {
             id: id,
             startedAt: startedAt,
             endedAt: endedAt,
+            scheduledEnd: scheduledEnd,
             note: note
         )
     }
@@ -50,6 +55,7 @@ extension BreakIntervalModel {
             id: entity.id,
             startedAt: entity.startedAt,
             endedAt: entity.endedAt,
+            scheduledEnd: entity.scheduledEnd,
             note: entity.note
         )
     }
@@ -57,6 +63,7 @@ extension BreakIntervalModel {
     func apply(_ entity: BreakInterval) {
         startedAt = entity.startedAt
         endedAt = entity.endedAt
+        scheduledEnd = entity.scheduledEnd
         note = entity.note
     }
 }
