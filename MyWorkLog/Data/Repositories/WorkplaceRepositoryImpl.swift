@@ -49,6 +49,7 @@ nonisolated public final class WorkplaceRepositoryImpl: WorkplaceRepository {
                 throw RepositoryError.notFound
             }
             model.apply(workplace)
+            Self.reconcilePresets(of: model, with: workplace.breakPresets, in: context)
             try Self.save(context)
         }
     }
@@ -73,6 +74,30 @@ private extension WorkplaceRepositoryImpl {
         )
         descriptor.fetchLimit = 1
         return try context.fetch(descriptor).first
+    }
+
+    /// 자식 휴게 프리셋을 추가/수정/삭제로 동기화한다(배열 순서를 order로 보존).
+    static func reconcilePresets(
+        of model: WorkplaceModel,
+        with entities: [BreakPreset],
+        in context: ModelContext
+    ) {
+        var existing = Dictionary(uniqueKeysWithValues: model.breakPresets.map { ($0.id, $0) })
+        var result: [BreakPresetModel] = []
+
+        for (index, entity) in entities.enumerated() {
+            if let current = existing[entity.id] {
+                current.apply(entity, order: index)
+                result.append(current)
+                existing[entity.id] = nil
+            } else {
+                result.append(BreakPresetModel.make(from: entity, order: index))
+            }
+        }
+        for (_, removed) in existing {
+            context.delete(removed)
+        }
+        model.breakPresets = result
     }
 
     static func save(_ context: ModelContext) throws {

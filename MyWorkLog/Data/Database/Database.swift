@@ -17,6 +17,7 @@ public actor Database {
     public init(isStoredInMemoryOnly: Bool = false) throws {
         let scheme = Schema([
             BreakIntervalModel.self,
+            BreakPresetModel.self,
             WorkplaceModel.self,
             WorkSessionModel.self,
         ])

@@ -162,6 +162,21 @@ struct WorkplaceUseCaseTests {
         #expect(created.address == "테헤란로")
     }
 
+    @Test("updateWorkplace: 이름 trim + 휴게 프리셋 반영")
+    func updateWorkplace() async throws {
+        let useCase = try makeUseCase()
+        let created = try await useCase.createWorkplace(name: "강남", address: nil, latitude: nil, longitude: nil)
+
+        var edited = created
+        edited.name = "  강남 오피스  "
+        edited.breakPresets = [BreakPreset(name: "점심", minutes: 60)]
+        try await useCase.updateWorkplace(edited)
+
+        let fetched = try #require(try await useCase.fetchWorkplaces().first)
+        #expect(fetched.name == "강남 오피스")
+        #expect(fetched.breakPresets.map(\.name) == ["점심"])
+    }
+
     @Test("deleteWorkplace 반영")
     func delete() async throws {
         let useCase = try makeUseCase()

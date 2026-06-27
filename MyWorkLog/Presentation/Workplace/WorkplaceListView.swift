@@ -30,6 +30,16 @@ struct WorkplaceListView: View {
             }
             .navigationTitle("WORKPLACE")
             .toolbarTitleDisplayMode(.inline)
+            .navigationDestination(for: Workplace.self) { workplace in
+                WorkplaceEditView(
+                    workplace: workplace,
+                    useCase: container.workplaceUseCase,
+                    onSaved: {
+                        container.events.send(.workplacesChanged)
+                        Task { await model.load() }
+                    }
+                )
+            }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
@@ -70,17 +80,32 @@ struct WorkplaceListView: View {
 
     private func row(_ workplace: Workplace) -> some View {
         HStack {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(workplace.name)
-                    .font(.system(.headline, design: .monospaced).weight(.bold))
-                    .foregroundStyle(AppColor.textPrimary)
-                if let address = workplace.address, !address.isEmpty {
-                    Text(address)
-                        .font(.system(.caption, design: .monospaced))
+            NavigationLink(value: workplace) {
+                HStack {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(workplace.name)
+                            .font(.system(.headline, design: .monospaced).weight(.bold))
+                            .foregroundStyle(AppColor.textPrimary)
+                        if let address = workplace.address, !address.isEmpty {
+                            Text(address)
+                                .font(.system(.caption, design: .monospaced))
+                                .foregroundStyle(AppColor.textSecondary)
+                        }
+                        if !workplace.breakPresets.isEmpty {
+                            Text(workplace.breakPresets.map { "\($0.name) \($0.minutes)m" }.joined(separator: " · "))
+                                .font(.system(.caption2, design: .monospaced))
+                                .foregroundStyle(AppColor.pause)
+                        }
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.caption)
                         .foregroundStyle(AppColor.textSecondary)
                 }
+                .contentShape(Rectangle())
             }
-            Spacer()
+            .buttonStyle(.plain)
+
             Button {
                 Task {
                     await model.delete(workplace)
@@ -91,6 +116,7 @@ struct WorkplaceListView: View {
                     .foregroundStyle(AppColor.danger)
             }
             .buttonStyle(.plain)
+            .padding(.leading, 12)
         }
         .padding(16)
         .panelBackground()

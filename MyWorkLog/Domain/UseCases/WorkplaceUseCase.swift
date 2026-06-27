@@ -20,6 +20,8 @@ nonisolated public protocol WorkplaceUseCase: Sendable {
         latitude: Double?,
         longitude: Double?
     ) async throws -> Workplace
+    /// 근무지 수정(이름/주소/휴게 프리셋 등).
+    func updateWorkplace(_ workplace: Workplace) async throws
     /// 근무지 삭제.
     func deleteWorkplace(id: UUID) async throws
 }
@@ -54,6 +56,14 @@ nonisolated public final class WorkplaceUseCaseImpl: WorkplaceUseCase {
         )
         try await repository.create(workplace)
         return workplace
+    }
+
+    public func updateWorkplace(_ workplace: Workplace) async throws {
+        var updated = workplace
+        updated.name = workplace.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        updated.address = workplace.address?.trimmingCharacters(in: .whitespacesAndNewlines)
+        updated.updatedAt = .now
+        try await repository.update(updated)
     }
 
     public func deleteWorkplace(id: UUID) async throws {

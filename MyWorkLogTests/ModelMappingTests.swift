@@ -44,6 +44,22 @@ struct ModelMappingTests {
         #expect(result.updatedAt == t0.addingTimeInterval(120))
     }
 
+    @Test("Workplace round-trip (휴게 프리셋 포함, order 정렬)")
+    func workplaceWithPresetsRoundTrip() {
+        let lunch = BreakPreset(name: "점심", minutes: 60)
+        let dinner = BreakPreset(name: "저녁", minutes: 30)
+        let entity = Workplace(
+            name: "강남 오피스",
+            createdAt: t0,
+            updatedAt: t0,
+            breakPresets: [lunch, dinner]
+        )
+        let result = WorkplaceModel.make(from: entity).toDomain()
+        #expect(result == entity)
+        // 배열 순서(order)가 보존된다.
+        #expect(result.breakPresets.map(\.id) == [lunch.id, dinner.id])
+    }
+
     @Test("BreakInterval round-trip")
     func breakRoundTrip() {
         let entity = BreakInterval(startedAt: t0, endedAt: t0.addingTimeInterval(1800), note: "점심")
