@@ -61,12 +61,24 @@ struct EditRecordView: View {
                         }
                     }
 
-                    field("BREAK (MIN)") {
-                        Stepper(value: $model.breakMinutes, in: 0...600, step: 5) {
-                            Text("\(model.breakMinutes) 분")
-                                .font(.system(.body, design: .monospaced))
-                                .monospacedDigit()
-                                .foregroundStyle(AppColor.textPrimary)
+                    field("BREAKS") {
+                        VStack(alignment: .leading, spacing: 12) {
+                            if model.breaks.isEmpty {
+                                Text("등록된 휴게 구간 없음")
+                                    .font(.system(.footnote, design: .monospaced))
+                                    .foregroundStyle(AppColor.textSecondary)
+                            }
+                            ForEach($model.breaks) { $interval in
+                                breakRow($interval)
+                            }
+                            NeonButton(title: "+ 휴게 추가", accent: AppColor.primary) {
+                                model.addBreak()
+                            }
+                            if let breakError = model.breakValidationError {
+                                Text(breakError)
+                                    .font(.system(.caption, design: .monospaced))
+                                    .foregroundStyle(AppColor.danger)
+                            }
                         }
                     }
 
@@ -117,5 +129,52 @@ struct EditRecordView: View {
             TerminalLabel(text: title)
             content()
         }
+    }
+
+    /// 단일 휴게 구간 편집 행(시작/종료 시각 + 라벨 + 삭제).
+    private func breakRow(_ interval: Binding<BreakInterval>) -> some View {
+        // 종료 시각 표시: 명시 종료 > 예약 종료 > (없으면)시작 시각. 진행 중 예약 휴게가 0분처럼 보이지 않게 한다.
+        let endBinding = Binding<Date>(
+            get: { interval.wrappedValue.endedAt ?? interval.wrappedValue.scheduledEnd ?? interval.wrappedValue.startedAt },
+            set: {
+                interval.wrappedValue.endedAt = $0       // 수동으로 종료를 지정하면 구체 구간이 된다
+                interval.wrappedValue.scheduledEnd = nil // 예약 해제
+            }
+        )
+        let noteBinding = Binding<String>(
+            get: { interval.wrappedValue.note ?? "" },
+            set: { interval.wrappedValue.note = $0.isEmpty ? nil : $0 }
+        )
+
+        return VStack(alignment: .leading, spacing: 8) {
+            // Grid: 라벨 열이 가장 긴 텍스트에 맞춰 자동 정렬 → FROM/TO DatePicker가 같은 열에 정렬된다.
+            Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 8) {
+                GridRow {
+                    TerminalLabel(text: "FROM")
+                    DatePicker("", selection: interval.startedAt)
+                        .labelsHidden()
+                        .colorScheme(.dark)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Button {
+                        model.removeBreak(interval.wrappedValue)
+                    } label: {
+                        Image(systemName: "trash")
+                            .foregroundStyle(AppColor.danger)
+                    }
+                    .buttonStyle(.plain)
+                }
+                GridRow {
+                    TerminalLabel(text: "TO")
+                    DatePicker("", selection: endBinding)
+                        .labelsHidden()
+                        .colorScheme(.dark)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+            TextField("", text: noteBinding, prompt: Text("라벨 (예: 점심)").foregroundColor(AppColor.textSecondary))
+                .terminalField()
+        }
+        .padding(12)
+        .panelBackground(corner: 10)
     }
 }

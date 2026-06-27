@@ -44,6 +44,10 @@ struct RecordDetailView: View {
                     }
                     .panelBackground()
 
+                    if !model.session.breaks.isEmpty {
+                        breakBreakdown
+                    }
+
                     NeonButton(title: "수정", accent: AppColor.primary) { showEdit = true }
                     NeonButton(title: "삭제", accent: AppColor.danger) { showDeleteConfirm = true }
                 }
@@ -81,6 +85,40 @@ struct RecordDetailView: View {
                 .font(.system(.title2, design: .monospaced).weight(.heavy))
                 .foregroundStyle(model.session.status.accentColor)
         }
+    }
+
+    /// 휴게 구간별 내역(시작~종료, 라벨, 시간).
+    private var breakBreakdown: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                TerminalLabel(text: "BREAK LOG", accent: AppColor.pause)
+                Spacer()
+            }
+            .padding(16)
+            ForEach(Array(model.session.breaks.sorted { $0.startedAt < $1.startedAt }.enumerated()), id: \.element.id) { index, interval in
+                if index > 0 { divider }
+                HStack {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("\(TimeFormat.clock(interval.startedAt)) ~ \(interval.effectiveEnd.map(TimeFormat.clock) ?? "진행 중")")
+                            .font(.system(.body, design: .monospaced).weight(.semibold))
+                            .monospacedDigit()
+                            .foregroundStyle(AppColor.textPrimary)
+                        if let note = interval.note, !note.isEmpty {
+                            Text(note)
+                                .font(.system(.caption, design: .monospaced))
+                                .foregroundStyle(AppColor.textSecondary)
+                        }
+                    }
+                    Spacer()
+                    Text(TimeFormat.durationHM(interval.duration))
+                        .font(.system(.body, design: .monospaced).weight(.semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(AppColor.pause)
+                }
+                .padding(16)
+            }
+        }
+        .panelBackground()
     }
 
     private func infoRow(_ title: String, _ value: String) -> some View {
