@@ -32,7 +32,8 @@ struct HomeView: View {
                                 onClockIn: { Task { await model.clockIn(card) } },
                                 onPause: { Task { await model.pause(card) } },
                                 onResume: { Task { await model.resume(card) } },
-                                onClockOut: { Task { await model.clockOut(card) } }
+                                onClockOut: { Task { await model.clockOut(card) } },
+                                onStartBreak: { preset in Task { await model.startBreak(card, preset: preset) } }
                             )
                         }
                     }
@@ -67,14 +68,23 @@ private struct HomeTicketCard: View {
     let onPause: () -> Void
     let onResume: () -> Void
     let onClockOut: () -> Void
+    let onStartBreak: (BreakPreset) -> Void
 
+    /// 현재 상태 — `card.status`는 휴게 예약 시각 등 현재 시각에 따라 파생되므로,
+    /// 아래에서 1초 주기 TimelineView로 감싸 자동 재개 시 라이브로 갱신되게 한다.
     private var status: WorkSessionStatus { card.status }
 
     var body: some View {
+        // topSection(상태 배지/누적시간)과 bottomSection(액션 버튼)은 시간에 따라 파생되는
+        // 상태에 의존하므로 1초 주기로 갱신 → 예약 시각이 지나면 PAUSED→ACTIVE 자동 전환.
         VStack(spacing: 0) {
-            topSection
+            TimelineView(.periodic(from: .now, by: 1)) { _ in
+                topSection
+            }
             perforation
-            bottomSection
+            TimelineView(.periodic(from: .now, by: 1)) { _ in
+                bottomSection
+            }
         }
         .panelBackground()
     }
@@ -123,21 +133,17 @@ private struct HomeTicketCard: View {
         }
     }
 
-    /// 누적 근무시간 — 진행 중이면 1초 주기로 갱신.
+    /// 누적 근무시간 — 상위 TimelineView(1초)로 자동 갱신된다.
     private var workedTimeView: some View {
         VStack(alignment: .leading, spacing: 4) {
             TerminalLabel(text: "WORKED")
-            Group {
-                if let session = card.activeSession {
-                    TimelineView(.periodic(from: .now, by: 1)) { _ in
-                        workedLabel(for: session)
-                    }
-                } else {
-                    Text("00:00:00")
-                        .font(.system(.largeTitle, design: .monospaced).weight(.bold))
-                        .monospacedDigit()
-                        .foregroundStyle(AppColor.textSecondary)
-                }
+            if let session = card.activeSession {
+                workedLabel(for: session)
+            } else {
+                Text("00:00:00")
+                    .font(.system(.largeTitle, design: .monospaced).weight(.bold))
+                    .monospacedDigit()
+                    .foregroundStyle(AppColor.textSecondary)
             }
         }
     }
@@ -179,9 +185,15 @@ private struct HomeTicketCard: View {
         VStack(spacing: 10) {
             switch status {
             case .active:
+                if !card.workplace.breakPresets.isEmpty {
+                    presetButtons
+                }
                 NeonButton(title: "일시정지", accent: AppColor.pause, action: onPause)
                 NeonButton(title: "퇴근", accent: AppColor.danger, action: onClockOut)
             case .paused:
+                if let scheduledEnd = card.activeSession?.ongoingBreak?.scheduledEnd {
+                    scheduledResumeBanner(scheduledEnd)
+                }
                 NeonButton(title: "재개", accent: AppColor.active, action: onResume)
                 NeonButton(title: "퇴근", accent: AppColor.danger, action: onClockOut)
             case .ready, .completed:
@@ -193,6 +205,45 @@ private struct HomeTicketCard: View {
             }
         }
         .padding(20)
+    }
+
+    /// 근무중 원탭 휴게 프리셋 버튼들. 누르면 즉시 PAUSED + 예약 재개.
+    private var presetButtons: some View {
+        VStack(spacing: 8) {
+            HStack {
+                TerminalLabel(text: "QUICK BREAK", accent: AppColor.pause)
+                Spacer()
+            }
+            ForEach(card.workplace.breakPresets) { preset in
+                NeonButton(title: "\(preset.name) \(preset.minutes)m", accent: AppColor.pause) {
+                    onStartBreak(preset)
+                }
+            }
+        }
+    }
+
+    /// 예약 재개 배너 — 재개 예정 시각 + 남은 시간 카운트다운(상위 1초 TimelineView로 갱신).
+    private func scheduledResumeBanner(_ scheduledEnd: Date) -> some View {
+        let remaining = max(0, scheduledEnd.timeIntervalSinceNow)
+        return VStack(spacing: 4) {
+            HStack(spacing: 6) {
+                TerminalLabel(text: "재개 예정", accent: AppColor.active)
+                Text(TimeFormat.clock(scheduledEnd))
+                    .font(.system(.footnote, design: .monospaced).weight(.bold))
+                    .monospacedDigit()
+                    .foregroundStyle(AppColor.active)
+            }
+            Text("⏳ \(TimeFormat.durationHMS(remaining))")
+                .font(.system(.title3, design: .monospaced).weight(.bold))
+                .monospacedDigit()
+                .foregroundStyle(AppColor.pause)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 10)
+        .overlay(
+            RoundedRectangle(cornerRadius: 10)
+                .stroke(AppColor.pause.opacity(0.5), lineWidth: 1)
+        )
     }
 
     /// 오늘 완료한 기록이 있을 때만 노출되는 보조 링크.

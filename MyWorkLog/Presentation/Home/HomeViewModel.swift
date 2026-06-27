@@ -82,6 +82,14 @@ final class HomeViewModel {
         await perform { _ = try await self.sessionUseCase.clockOut(sessionId: id) }
     }
 
+    /// 프리셋 휴게를 원탭으로 시작한다(근무중일 때만). 즉시 PAUSED, preset.minutes 뒤 자동 재개 예약.
+    func startBreak(_ card: Card, preset: BreakPreset) async {
+        guard let id = card.activeSession?.id else { return }
+        await perform {
+            _ = try await self.sessionUseCase.startScheduledBreak(sessionId: id, minutes: preset.minutes, note: preset.name)
+        }
+    }
+
     private func perform(_ action: () async throws -> Void) async {
         do {
             try await action()
