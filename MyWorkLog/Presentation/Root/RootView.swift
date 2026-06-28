@@ -13,7 +13,7 @@ struct RootView: View {
 
     init(container: AppContainer) {
         self.container = container
-        _model = State(initialValue: RootViewModel(workplaceUseCase: container.workplaceUseCase))
+        _model = State(initialValue: container.makeRootViewModel())
     }
 
     var body: some View {
@@ -31,12 +31,9 @@ struct RootView: View {
         .task { await model.refresh() }
         .fullScreenCover(isPresented: .constant(model.phase == .onboarding)) {
             WorkplaceCreateView(
-                useCase: container.workplaceUseCase,
+                model: container.makeWorkplaceCreateViewModel(),
                 isOnboarding: true,
-                onComplete: {
-                    container.events.send(.workplacesChanged)
-                    model.didFinishOnboarding()
-                }
+                onComplete: { model.didFinishOnboarding() }
             )
         }
     }

@@ -28,36 +28,40 @@ final class HomeViewModel {
 
     private let workplaceUseCase: WorkplaceUseCase
     private let sessionUseCase: WorkSessionUseCase
+    private let events: AppEventBus
 
-    init(workplaceUseCase: WorkplaceUseCase, sessionUseCase: WorkSessionUseCase) {
+    init(workplaceUseCase: WorkplaceUseCase, sessionUseCase: WorkSessionUseCase, events: AppEventBus) {
         self.workplaceUseCase = workplaceUseCase
         self.sessionUseCase = sessionUseCase
+        self.events = events
+    }
+
+    /// 초기 로드 후 변경 이벤트를 구독해 재로딩한다. 구독 수명은 호출측 `.task`가 관리한다
+    /// (화면이 사라지면 스트림이 종료되며 루프도 끝난다).
+    func observe() async {
+        await load()
+        for await event in events.stream() {
+            switch event {
+            case .workplacesChanged, .sessionsChanged:
+                await load()
+            }
+        }
     }
 
     func load() async {
         do {
+            // 도메인 집계(날짜 경계·진행중/완료 분류)는 UseCase가 담당하고, 여기선 카드 매핑만 한다.
             let workplaces = try await workplaceUseCase.fetchWorkplaces()
-            let calendar = Calendar.current
-            let start = calendar.startOfDay(for: .now)
-            let end = calendar.date(byAdding: .day, value: 1, to: start) ?? start
-            // "오늘 완료 기록"은 오늘 범위로 조회(보조 표시용).
-            let todaySessions = try await sessionUseCase.sessions(from: start, to: end)
-
-            var newCards: [Card] = []
-            for workplace in workplaces {
-                // 진행 중 세션은 날짜 무관으로 조회한다 — 어제 출근해 자정을 넘겨도 복원되도록.
-                let active = try await sessionUseCase.activeSession(workplaceId: workplace.id)
-                let completed = todaySessions
-                    .filter { $0.workplaceId == workplace.id && $0.status == .completed }
-                    .sorted { $0.clockInAt > $1.clockInAt }
-                newCards.append(Card(
+            let summaries = try await sessionUseCase.todaySummaries()
+            cards = workplaces.map { workplace in
+                let summary = summaries[workplace.id] ?? WorkplaceDailySummary()
+                return Card(
                     workplace: workplace,
-                    activeSession: active,
-                    latestCompletedToday: completed.first,
-                    completedCountToday: completed.count
-                ))
+                    activeSession: summary.activeSession,
+                    latestCompletedToday: summary.completedToday.first,
+                    completedCountToday: summary.completedToday.count
+                )
             }
-            cards = newCards
         } catch {
             errorMessage = "현재 상태를 불러오지 못했습니다."
         }

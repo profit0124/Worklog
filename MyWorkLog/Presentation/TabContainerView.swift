@@ -12,14 +12,31 @@ struct TabContainerView: View {
 
     var body: some View {
         TabView {
-            HomeView(container: container)
-                .tabItem { Label("HOME", systemImage: "bolt.fill") }
+            HomeView(
+                model: container.makeHomeViewModel(),
+                // cross-feature 화면 조립은 App 계층이 담당(Home은 Records 타입을 모른다).
+                recordDetail: { session in
+                    AnyView(RecordDetailView(
+                        model: container.makeRecordDetailViewModel(session: session),
+                        makeEditModel: container.makeEditRecordViewModel
+                    ))
+                }
+            )
+            .tabItem { Label("HOME", systemImage: "bolt.fill") }
 
-            RecordsView(container: container)
-                .tabItem { Label("RECORDS", systemImage: "doc.text.fill") }
+            RecordsView(
+                model: container.makeRecordsViewModel(),
+                makeDetailModel: container.makeRecordDetailViewModel,
+                makeEditModel: container.makeEditRecordViewModel
+            )
+            .tabItem { Label("RECORDS", systemImage: "doc.text.fill") }
 
-            WorkplaceListView(container: container)
-                .tabItem { Label("WORKPLACE", systemImage: "building.2.fill") }
+            WorkplaceListView(
+                model: container.makeWorkplaceListViewModel(),
+                makeEditModel: container.makeWorkplaceEditViewModel,
+                makeCreateModel: container.makeWorkplaceCreateViewModel
+            )
+            .tabItem { Label("WORKPLACE", systemImage: "building.2.fill") }
         }
         .tint(AppColor.primary)
     }

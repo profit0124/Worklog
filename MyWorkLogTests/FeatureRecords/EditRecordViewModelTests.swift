@@ -16,25 +16,25 @@ struct EditRecordViewModelTests {
     private let t0 = Date(timeIntervalSince1970: 1_700_000_000)
     private func t(_ hours: Double) -> Date { t0.addingTimeInterval(hours * 3600) }
 
-    /// 인메모리 DB로 편집 모드 ViewModel을 구성한다.
+    // Feature 테스트: 가짜 UseCase로 ViewModel만 검증(Domain/Data 비의존).
     private func makeModel(_ session: WorkSession) throws -> EditRecordViewModel {
-        let db = try Database(isStoredInMemoryOnly: true)
-        return EditRecordViewModel(
+        EditRecordViewModel(
             mode: .edit(session),
-            workplaceUseCase: WorkplaceUseCaseImpl(repository: WorkplaceRepositoryImpl(database: db)),
-            sessionUseCase: WorkSessionUseCaseImpl(repository: WorkSessionRepositoryImpl(database: db))
+            workplaceUseCase: FakeWorkplaceUseCase(),
+            sessionUseCase: FakeWorkSessionUseCase(),
+            events: AppEvents()
         )
     }
 
-    /// 세션을 미리 영속화한 뒤 편집 모드 ViewModel과 UseCase를 함께 반환한다(save 왕복 검증용).
+    /// 세션을 미리 적재한 뒤 편집 모드 ViewModel과 UseCase를 함께 반환한다(save 왕복 검증용).
     private func makeModelPersisted(_ session: WorkSession) async throws -> (EditRecordViewModel, WorkSessionUseCase) {
-        let db = try Database(isStoredInMemoryOnly: true)
-        let sessionUseCase = WorkSessionUseCaseImpl(repository: WorkSessionRepositoryImpl(database: db))
+        let sessionUseCase = FakeWorkSessionUseCase()
         try await sessionUseCase.addManualSession(session)
         let model = EditRecordViewModel(
             mode: .edit(session),
-            workplaceUseCase: WorkplaceUseCaseImpl(repository: WorkplaceRepositoryImpl(database: db)),
-            sessionUseCase: sessionUseCase
+            workplaceUseCase: FakeWorkplaceUseCase(),
+            sessionUseCase: sessionUseCase,
+            events: AppEvents()
         )
         return (model, sessionUseCase)
     }

@@ -8,19 +8,13 @@
 import SwiftUI
 
 struct EditRecordView: View {
-    let container: AppContainer
     @State private var model: EditRecordViewModel
     let onSaved: () -> Void
     @Environment(\.dismiss) private var dismiss
 
-    init(container: AppContainer, mode: EditRecordMode, onSaved: @escaping () -> Void) {
-        self.container = container
+    init(model: EditRecordViewModel, onSaved: @escaping () -> Void = {}) {
+        _model = State(initialValue: model)
         self.onSaved = onSaved
-        _model = State(initialValue: EditRecordViewModel(
-            mode: mode,
-            workplaceUseCase: container.workplaceUseCase,
-            sessionUseCase: container.workSessionUseCase
-        ))
     }
 
     var body: some View {
@@ -100,7 +94,6 @@ struct EditRecordView: View {
                     ) {
                         Task {
                             if await model.save() {
-                                container.events.send(.sessionsChanged)
                                 onSaved()
                                 dismiss()
                             }

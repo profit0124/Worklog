@@ -12,9 +12,9 @@ import Foundation
 @Suite("WorkSessionUseCase")
 struct WorkSessionUseCaseTests {
 
+    // Domain 테스트: 가짜 Repository로 UseCase 로직만 검증(SwiftData/Data 비의존).
     private func makeUseCase() throws -> WorkSessionUseCaseImpl {
-        let database = try Database(isStoredInMemoryOnly: true)
-        return WorkSessionUseCaseImpl(repository: WorkSessionRepositoryImpl(database: database))
+        WorkSessionUseCaseImpl(repository: FakeWorkSessionRepository())
     }
 
     @Test("clockIn: active 세션 생성")
@@ -115,6 +115,37 @@ struct WorkSessionUseCaseTests {
         #expect(result.first?.clockInAt == june)
     }
 
+    @Test("todaySummaries: 진행중 세션 + 오늘 완료만 근무지별로 집계")
+    func todaySummaries() async throws {
+        let useCase = try makeUseCase()
+        let wpA = UUID()
+        let wpB = UUID()
+        let todayStart = Calendar.current.startOfDay(for: .now)
+
+        // A: 어제 23:00 출근, 진행 중(자정 넘김) + 오늘 완료 1건
+        try await useCase.addManualSession(
+            WorkSession(workplaceId: wpA, clockInAt: todayStart.addingTimeInterval(-3600), clockOutAt: nil)
+        )
+        try await useCase.addManualSession(
+            WorkSession(workplaceId: wpA, clockInAt: todayStart.addingTimeInterval(3600),
+                        clockOutAt: todayStart.addingTimeInterval(7200))
+        )
+        // B: 어제 완료(오늘 집계 제외)
+        try await useCase.addManualSession(
+            WorkSession(workplaceId: wpB, clockInAt: todayStart.addingTimeInterval(-9 * 3600),
+                        clockOutAt: todayStart.addingTimeInterval(-8 * 3600))
+        )
+
+        let summaries = try await useCase.todaySummaries()
+
+        let a = try #require(summaries[wpA])
+        #expect(a.activeSession?.status == .active)          // 자정 넘긴 진행 중 세션 포함
+        #expect(a.completedToday.count == 1)                 // 오늘 완료 1건
+        // 어제만 있는 B는 오늘 집계에서 빠지거나, 있어도 완료/진행 모두 비어야 한다.
+        #expect(summaries[wpB]?.activeSession == nil)
+        #expect((summaries[wpB]?.completedToday ?? []).isEmpty)
+    }
+
     @Test("updateSession / deleteSession")
     func updateAndDelete() async throws {
         let useCase = try makeUseCase()
@@ -142,8 +173,7 @@ struct WorkSessionUseCaseTests {
 struct WorkplaceUseCaseTests {
 
     private func makeUseCase() throws -> WorkplaceUseCaseImpl {
-        let database = try Database(isStoredInMemoryOnly: true)
-        return WorkplaceUseCaseImpl(repository: WorkplaceRepositoryImpl(database: database))
+        WorkplaceUseCaseImpl(repository: FakeWorkplaceRepository())
     }
 
     @Test("hasAnyWorkplace: 생성 전 false, 후 true")

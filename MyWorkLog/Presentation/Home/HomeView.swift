@@ -8,15 +8,16 @@
 import SwiftUI
 
 struct HomeView: View {
-    let container: AppContainer
+    /// 기록 상세 목적지 빌더 — App 계층이 주입한다(Home은 Records 타입을 모른다).
+    private let recordDetail: (WorkSession) -> AnyView
     @State private var model: HomeViewModel
 
-    init(container: AppContainer) {
-        self.container = container
-        _model = State(initialValue: HomeViewModel(
-            workplaceUseCase: container.workplaceUseCase,
-            sessionUseCase: container.workSessionUseCase
-        ))
+    init(
+        model: HomeViewModel,
+        recordDetail: @escaping (WorkSession) -> AnyView
+    ) {
+        _model = State(initialValue: model)
+        self.recordDetail = recordDetail
     }
 
     var body: some View {
@@ -43,20 +44,12 @@ struct HomeView: View {
             .navigationTitle("OPERATION LOG")
             .toolbarTitleDisplayMode(.inline)
             .navigationDestination(for: WorkSession.self) { session in
-                RecordDetailView(container: container, session: session)
+                recordDetail(session)
             }
         }
-        .task {
-            await model.load()
-            // 근무지/세션 변경 이벤트를 구독해 재로딩한다.
-            // (온보딩·Workplace 추가·삭제, Records에서의 기록 수정·삭제 등)
-            for await event in container.events.stream() {
-                switch event {
-                case .workplacesChanged, .sessionsChanged:
-                    await model.load()
-                }
-            }
-        }
+        // 초기 로드 + 변경 이벤트 구독. .task가 observe를 직접 await하므로
+        // 화면이 사라지면 구독도 함께 취소된다.
+        .task { await model.observe() }
         .refreshable { await model.load() }
     }
 }

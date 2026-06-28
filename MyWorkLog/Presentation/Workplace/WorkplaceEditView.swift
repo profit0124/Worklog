@@ -9,13 +9,11 @@ import SwiftUI
 
 struct WorkplaceEditView: View {
     @State private var model: WorkplaceEditViewModel
-    let onSaved: () -> Void
 
     @Environment(\.dismiss) private var dismiss
 
-    init(workplace: Workplace, useCase: WorkplaceUseCase, onSaved: @escaping () -> Void) {
-        _model = State(initialValue: WorkplaceEditViewModel(workplace: workplace, useCase: useCase))
-        self.onSaved = onSaved
+    init(model: WorkplaceEditViewModel) {
+        _model = State(initialValue: model)
     }
 
     var body: some View {
@@ -63,7 +61,6 @@ struct WorkplaceEditView: View {
                     ) {
                         Task {
                             if await model.save() {
-                                onSaved()
                                 dismiss()
                             }
                         }

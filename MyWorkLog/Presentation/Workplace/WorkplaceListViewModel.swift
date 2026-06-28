@@ -14,9 +14,19 @@ final class WorkplaceListViewModel {
     var errorMessage: String?
 
     private let useCase: WorkplaceUseCase
+    private let events: AppEventBus
 
-    init(useCase: WorkplaceUseCase) {
+    init(useCase: WorkplaceUseCase, events: AppEventBus) {
         self.useCase = useCase
+        self.events = events
+    }
+
+    /// 초기 로드 후 근무지 변경 이벤트를 구독해 목록을 재로딩한다. 구독 수명은 호출측 `.task`가 관리한다.
+    func observe() async {
+        await load()
+        for await event in events.stream() {
+            if case .workplacesChanged = event { await load() }
+        }
     }
 
     func load() async {
@@ -27,12 +37,15 @@ final class WorkplaceListViewModel {
         }
     }
 
-    func delete(_ workplace: Workplace) async {
+    /// 삭제 성공 시 true. 변경 이벤트를 발행하면 observe가 목록을 재로딩한다.
+    func delete(_ workplace: Workplace) async -> Bool {
         do {
             try await useCase.deleteWorkplace(id: workplace.id)
-            await load()
+            events.send(.workplacesChanged)
+            return true
         } catch {
             errorMessage = "삭제에 실패했습니다."
+            return false
         }
     }
 }

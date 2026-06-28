@@ -29,10 +29,12 @@ final class EditRecordViewModel {
     private let editingSession: WorkSession?
     private let workplaceUseCase: WorkplaceUseCase
     private let sessionUseCase: WorkSessionUseCase
+    private let events: AppEventBus
 
-    init(mode: EditRecordMode, workplaceUseCase: WorkplaceUseCase, sessionUseCase: WorkSessionUseCase) {
+    init(mode: EditRecordMode, workplaceUseCase: WorkplaceUseCase, sessionUseCase: WorkSessionUseCase, events: AppEventBus) {
         self.workplaceUseCase = workplaceUseCase
         self.sessionUseCase = sessionUseCase
+        self.events = events
 
         switch mode {
         case .create:
@@ -182,6 +184,8 @@ final class EditRecordViewModel {
             } else {
                 try await sessionUseCase.addManualSession(session)
             }
+            // 변경 사실을 발행 — 구독 중인 화면(Records/Home)이 재로딩한다.
+            events.send(.sessionsChanged)
             return true
         } catch {
             errorMessage = "저장에 실패했습니다."

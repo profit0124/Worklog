@@ -18,10 +18,12 @@ final class WorkplaceEditViewModel {
 
     private let original: Workplace
     private let useCase: WorkplaceUseCase
+    private let events: AppEventBus
 
-    init(workplace: Workplace, useCase: WorkplaceUseCase) {
+    init(workplace: Workplace, useCase: WorkplaceUseCase, events: AppEventBus) {
         self.original = workplace
         self.useCase = useCase
+        self.events = events
         self.name = workplace.name
         self.address = workplace.address ?? ""
         self.presets = workplace.breakPresets
@@ -62,6 +64,7 @@ final class WorkplaceEditViewModel {
 
         do {
             try await useCase.updateWorkplace(updated)
+            events.send(.workplacesChanged)
             return true
         } catch {
             errorMessage = "근무지 저장에 실패했습니다."

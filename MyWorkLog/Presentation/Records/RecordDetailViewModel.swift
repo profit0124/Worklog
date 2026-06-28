@@ -16,11 +16,13 @@ final class RecordDetailViewModel {
 
     private let workplaceUseCase: WorkplaceUseCase
     private let sessionUseCase: WorkSessionUseCase
+    private let events: AppEventBus
 
-    init(session: WorkSession, workplaceUseCase: WorkplaceUseCase, sessionUseCase: WorkSessionUseCase) {
+    init(session: WorkSession, workplaceUseCase: WorkplaceUseCase, sessionUseCase: WorkSessionUseCase, events: AppEventBus) {
         self.session = session
         self.workplaceUseCase = workplaceUseCase
         self.sessionUseCase = sessionUseCase
+        self.events = events
     }
 
     func load() async {
@@ -39,6 +41,7 @@ final class RecordDetailViewModel {
     func delete() async -> Bool {
         do {
             try await sessionUseCase.deleteSession(id: session.id)
+            events.send(.sessionsChanged)
             return true
         } catch {
             errorMessage = "삭제에 실패했습니다."

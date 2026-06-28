@@ -48,6 +48,16 @@ nonisolated public final class WorkSessionRepositoryImpl: WorkSessionRepository 
         }
     }
 
+    public func fetchActiveSessions() async throws -> [WorkSession] {
+        try await database.withModelContext { context in
+            let descriptor = FetchDescriptor<WorkSessionModel>(
+                predicate: #Predicate { $0.clockOutAt == nil },
+                sortBy: [SortDescriptor(\.clockInAt, order: .reverse)]
+            )
+            return try context.fetch(descriptor).map { $0.toDomain() }
+        }
+    }
+
     public func fetchSessions(from start: Date, to end: Date) async throws -> [WorkSession] {
         try await database.withModelContext { context in
             let descriptor = FetchDescriptor<WorkSessionModel>(

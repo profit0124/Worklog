@@ -18,16 +18,26 @@ final class RecordsViewModel {
 
     private let workplaceUseCase: WorkplaceUseCase
     private let sessionUseCase: WorkSessionUseCase
+    private let events: AppEventBus
 
-    init(workplaceUseCase: WorkplaceUseCase, sessionUseCase: WorkSessionUseCase) {
+    init(workplaceUseCase: WorkplaceUseCase, sessionUseCase: WorkSessionUseCase, events: AppEventBus) {
         self.workplaceUseCase = workplaceUseCase
         self.sessionUseCase = sessionUseCase
+        self.events = events
         let now = Calendar.current.dateComponents([.year, .month], from: .now)
         self.year = now.year ?? 2026
         self.month = now.month ?? 1
     }
 
     var monthTitle: String { TimeFormat.yearMonth(year: year, month: month) }
+
+    /// 초기 로드 후 세션 변경 이벤트를 구독해 목록을 재로딩한다. 구독 수명은 호출측 `.task`가 관리한다.
+    func observe() async {
+        await load()
+        for await event in events.stream() {
+            if case .sessionsChanged = event { await load() }
+        }
+    }
 
     func load() async {
         do {

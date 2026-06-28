@@ -8,16 +8,20 @@
 import SwiftUI
 
 struct RecordsView: View {
-    let container: AppContainer
     @State private var model: RecordsViewModel
+    /// 자식 화면 VM 빌더 — App 계층이 주입한다(View는 use case를 모른다).
+    private let makeDetailModel: (WorkSession) -> RecordDetailViewModel
+    private let makeEditModel: (EditRecordMode) -> EditRecordViewModel
     @State private var showAdd = false
 
-    init(container: AppContainer) {
-        self.container = container
-        _model = State(initialValue: RecordsViewModel(
-            workplaceUseCase: container.workplaceUseCase,
-            sessionUseCase: container.workSessionUseCase
-        ))
+    init(
+        model: RecordsViewModel,
+        makeDetailModel: @escaping (WorkSession) -> RecordDetailViewModel,
+        makeEditModel: @escaping (EditRecordMode) -> EditRecordViewModel
+    ) {
+        _model = State(initialValue: model)
+        self.makeDetailModel = makeDetailModel
+        self.makeEditModel = makeEditModel
     }
 
     var body: some View {
@@ -46,26 +50,18 @@ struct RecordsView: View {
                 }
             }
             .navigationDestination(for: WorkSession.self) { session in
-                RecordDetailView(container: container, session: session)
+                RecordDetailView(model: makeDetailModel(session), makeEditModel: makeEditModel)
             }
             .sheet(isPresented: $showAdd) {
                 NavigationStack {
-                    EditRecordView(container: container, mode: .create) {
-                        Task { await model.load() }
-                    }
+                    // 추가 후 reload는 이벤트 버스 구독(model.observe)이 담당 — 직접 호출 중복 제거.
+                    EditRecordView(model: makeEditModel(.create))
                 }
                 .presentationBackground(AppColor.background)
             }
         }
-        .task {
-            await model.load()
-            // 기록 추가/수정/삭제 이벤트를 구독해 목록을 다시 로드한다.
-            for await event in container.events.stream() {
-                if case .sessionsChanged = event {
-                    await model.load()
-                }
-            }
-        }
+        // 초기 로드 + 세션 변경 이벤트 구독. .task가 observe를 직접 await하므로 화면이 사라지면 구독도 취소된다.
+        .task { await model.observe() }
     }
 
     private var monthBar: some View {

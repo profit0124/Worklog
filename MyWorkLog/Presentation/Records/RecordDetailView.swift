@@ -8,19 +8,16 @@
 import SwiftUI
 
 struct RecordDetailView: View {
-    let container: AppContainer
     @State private var model: RecordDetailViewModel
+    /// 편집 화면 VM 빌더 — App 계층이 주입한다(View는 use case를 모른다).
+    private let makeEditModel: (EditRecordMode) -> EditRecordViewModel
     @State private var showEdit = false
     @State private var showDeleteConfirm = false
     @Environment(\.dismiss) private var dismiss
 
-    init(container: AppContainer, session: WorkSession) {
-        self.container = container
-        _model = State(initialValue: RecordDetailViewModel(
-            session: session,
-            workplaceUseCase: container.workplaceUseCase,
-            sessionUseCase: container.workSessionUseCase
-        ))
+    init(model: RecordDetailViewModel, makeEditModel: @escaping (EditRecordMode) -> EditRecordViewModel) {
+        _model = State(initialValue: model)
+        self.makeEditModel = makeEditModel
     }
 
     var body: some View {
@@ -59,7 +56,8 @@ struct RecordDetailView: View {
         .task { await model.load() }
         .sheet(isPresented: $showEdit) {
             NavigationStack {
-                EditRecordView(container: container, mode: .edit(model.session)) {
+                // 상세는 스트림을 구독하지 않으므로 수정 후 자기 자신을 onSaved로 갱신한다.
+                EditRecordView(model: makeEditModel(.edit(model.session))) {
                     Task { await model.load() }
                 }
             }
@@ -69,7 +67,6 @@ struct RecordDetailView: View {
             Button("삭제", role: .destructive) {
                 Task {
                     if await model.delete() {
-                        container.events.send(.sessionsChanged)
                         dismiss()
                     }
                 }

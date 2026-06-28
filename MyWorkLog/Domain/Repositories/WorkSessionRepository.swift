@@ -24,6 +24,9 @@ nonisolated public protocol WorkSessionRepository: Sendable {
     /// 특정 근무지의 진행 중(퇴근 전) 세션을 조회한다. 없으면 nil.
     func fetchActiveSession(workplaceId: UUID) async throws -> WorkSession?
 
+    /// 진행 중(퇴근 전, `clockOutAt == nil`)인 모든 세션을 출근 시각 내림차순으로 조회한다.
+    func fetchActiveSessions() async throws -> [WorkSession]
+
     /// 출근 시각이 `[start, end)` 범위에 드는 세션을 내림차순으로 조회한다.
     func fetchSessions(from start: Date, to end: Date) async throws -> [WorkSession]
 

@@ -15,11 +15,11 @@ struct WorkplaceCreateView: View {
     @Environment(\.dismiss) private var dismiss
 
     init(
-        useCase: WorkplaceUseCase,
+        model: WorkplaceCreateViewModel,
         isOnboarding: Bool,
-        onComplete: @escaping () -> Void
+        onComplete: @escaping () -> Void = {}
     ) {
-        _model = State(initialValue: WorkplaceCreateViewModel(useCase: useCase))
+        _model = State(initialValue: model)
         self.isOnboarding = isOnboarding
         self.onComplete = onComplete
     }

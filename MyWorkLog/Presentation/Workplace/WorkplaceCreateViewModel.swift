@@ -16,9 +16,11 @@ final class WorkplaceCreateViewModel {
     var errorMessage: String?
 
     private let useCase: WorkplaceUseCase
+    private let events: AppEventBus
 
-    init(useCase: WorkplaceUseCase) {
+    init(useCase: WorkplaceUseCase, events: AppEventBus) {
         self.useCase = useCase
+        self.events = events
     }
 
     var canSave: Bool {
@@ -38,6 +40,7 @@ final class WorkplaceCreateViewModel {
                 latitude: nil,
                 longitude: nil
             )
+            events.send(.workplacesChanged)
             return true
         } catch {
             errorMessage = "근무지 저장에 실패했습니다."

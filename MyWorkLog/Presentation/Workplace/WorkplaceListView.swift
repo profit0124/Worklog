@@ -8,13 +8,20 @@
 import SwiftUI
 
 struct WorkplaceListView: View {
-    let container: AppContainer
     @State private var model: WorkplaceListViewModel
+    /// 자식 화면 VM 빌더 — App 계층이 주입한다(View는 use case를 모른다).
+    private let makeEditModel: (Workplace) -> WorkplaceEditViewModel
+    private let makeCreateModel: () -> WorkplaceCreateViewModel
     @State private var showCreate = false
 
-    init(container: AppContainer) {
-        self.container = container
-        _model = State(initialValue: WorkplaceListViewModel(useCase: container.workplaceUseCase))
+    init(
+        model: WorkplaceListViewModel,
+        makeEditModel: @escaping (Workplace) -> WorkplaceEditViewModel,
+        makeCreateModel: @escaping () -> WorkplaceCreateViewModel
+    ) {
+        _model = State(initialValue: model)
+        self.makeEditModel = makeEditModel
+        self.makeCreateModel = makeCreateModel
     }
 
     var body: some View {
@@ -31,14 +38,8 @@ struct WorkplaceListView: View {
             .navigationTitle("WORKPLACE")
             .toolbarTitleDisplayMode(.inline)
             .navigationDestination(for: Workplace.self) { workplace in
-                WorkplaceEditView(
-                    workplace: workplace,
-                    useCase: container.workplaceUseCase,
-                    onSaved: {
-                        container.events.send(.workplacesChanged)
-                        Task { await model.load() }
-                    }
-                )
+                // 저장 후 목록 갱신은 observe(workplacesChanged)가 담당 — 콜백 불필요.
+                WorkplaceEditView(model: makeEditModel(workplace))
             }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -52,19 +53,13 @@ struct WorkplaceListView: View {
             }
             .sheet(isPresented: $showCreate) {
                 NavigationStack {
-                    WorkplaceCreateView(
-                        useCase: container.workplaceUseCase,
-                        isOnboarding: false,
-                        onComplete: {
-                            container.events.send(.workplacesChanged)
-                            Task { await model.load() }
-                        }
-                    )
+                    // 추가 후 목록 갱신은 observe(workplacesChanged)가 담당.
+                    WorkplaceCreateView(model: makeCreateModel(), isOnboarding: false)
                 }
                 .presentationBackground(AppColor.background)
             }
         }
-        .task { await model.load() }
+        .task { await model.observe() }
     }
 
     private var list: some View {
@@ -107,10 +102,8 @@ struct WorkplaceListView: View {
             .buttonStyle(.plain)
 
             Button {
-                Task {
-                    await model.delete(workplace)
-                    container.events.send(.workplacesChanged)
-                }
+                // 삭제 + 이벤트 발행은 VM이 담당, 목록 갱신은 observe가 처리.
+                Task { _ = await model.delete(workplace) }
             } label: {
                 Image(systemName: "trash")
                     .foregroundStyle(AppColor.danger)
