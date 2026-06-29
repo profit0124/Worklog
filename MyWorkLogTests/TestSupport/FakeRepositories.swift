@@ -8,6 +8,7 @@
 
 import Foundation
 @testable import MyWorkLog
+@testable import WorkLogKit
 
 /// `WorkSessionRepository`의 인메모리 가짜 구현(actor로 Sendable 보장).
 actor FakeWorkSessionRepository: WorkSessionRepository {

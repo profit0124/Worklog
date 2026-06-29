@@ -7,6 +7,8 @@
 //
 
 import Foundation
+import WidgetKit
+import WorkLogKit
 
 // `AppEvent` 타입과 `AppEventBus` 추상화는 Shared 계층(`Shared/AppEventBus.swift`)에 있다.
 
@@ -35,9 +37,13 @@ final class AppEvents: AppEventBus {
     }
 
     /// 모든 구독자에게 이벤트를 방송한다.
+    ///
+    /// 인앱 구독자뿐 아니라 위젯 타임라인도 갱신한다 — 앱에서 출퇴근/근무지 변경 시
+    /// 홈 화면 위젯이 별도 프로세스에서 즉시 따라오도록 한다.
     func send(_ event: AppEvent) {
         for continuation in continuations.values {
             continuation.yield(event)
         }
+        WidgetCenter.shared.reloadAllTimelines()
     }
 }

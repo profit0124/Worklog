@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import WorkLogKit
 
 enum EditRecordMode {
     case create

@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import WorkLogKit
 
 struct TabContainerView: View {
     let container: AppContainer

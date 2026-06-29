@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import WorkLogKit
 
 struct RootView: View {
     let container: AppContainer

@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import WorkLogKit
 
 /// 앱 전역 의존성 컨테이너.
 ///
@@ -18,25 +19,19 @@ final class AppContainer {
     let events = AppEvents()
 
     init() {
-        let database: Database
+        let useCases: SharedStore.UseCases
         do {
-            let isStoredInMemoryOnly: Bool
-            #if DEBUG
-            isStoredInMemoryOnly = true
-            #else
-            isStoredInMemoryOnly = false
-            #endif
-            database = try Database(isStoredInMemoryOnly: isStoredInMemoryOnly)
+            // App Group 공유 스토어 위에 조립된 UseCase 묶음 — 위젯 익스텐션과
+            // 동일한 컴포지션(SharedStore)을 재사용해 조립 중복을 없앤다.
+            // (DEBUG 인메모리 분기 제거: 위젯 공유를 위해 디스크 영속 스토어 사용)
+            useCases = try SharedStore.makeUseCases()
         } catch {
             // 영속 저장소 초기화 실패는 앱이 동작할 수 없는 치명적 상황.
             fatalError("Database 초기화 실패: \(error)")
         }
 
-        let workplaceRepository = WorkplaceRepositoryImpl(database: database)
-        let workSessionRepository = WorkSessionRepositoryImpl(database: database)
-
-        self.workplaceUseCase = WorkplaceUseCaseImpl(repository: workplaceRepository)
-        self.workSessionUseCase = WorkSessionUseCaseImpl(repository: workSessionRepository)
+        self.workplaceUseCase = useCases.workplace
+        self.workSessionUseCase = useCases.session
     }
 
     // MARK: - ViewModel 조립 (Composition Root)

@@ -7,6 +7,7 @@
 
 import Testing
 @testable import MyWorkLog
+@testable import WorkLogKit
 
 struct MyWorkLogTests {
 

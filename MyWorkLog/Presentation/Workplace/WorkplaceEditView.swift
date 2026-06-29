@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import WorkLogKit
 
 struct WorkplaceEditView: View {
     @State private var model: WorkplaceEditViewModel

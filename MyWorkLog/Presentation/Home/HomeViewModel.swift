@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import WorkLogKit
 
 @MainActor
 @Observable
@@ -98,6 +99,10 @@ final class HomeViewModel {
         do {
             try await action()
             await load()
+            // 세션 전이(출근/일시정지/재개/퇴근/휴게)를 다른 화면(Records 탭)과
+            // 위젯(별도 프로세스 — onAppear/task로 자동 갱신되지 않음)에 알린다.
+            // `AppEvents.send`가 구독자 방송 + `WidgetCenter.reloadAllTimelines()`를 수행한다.
+            events.send(.sessionsChanged)
         } catch {
             errorMessage = "처리 중 오류가 발생했습니다."
             await load()

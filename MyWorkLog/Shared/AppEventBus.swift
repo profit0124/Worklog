@@ -7,6 +7,7 @@
 //
 
 import Foundation
+import WorkLogKit
 
 /// 앱 전역 데이터 변경 이벤트.
 nonisolated enum AppEvent: Sendable {

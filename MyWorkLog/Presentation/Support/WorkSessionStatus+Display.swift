@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import WorkLogKit
 
 extension WorkSessionStatus {
     /// 카드에 표시되는 라벨 (READY/ACTIVE/PAUSED/COMPLETED).

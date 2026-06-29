@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import WorkLogKit
 
 nonisolated enum TimeFormat {
     /// 시:분 (예: 09:03).

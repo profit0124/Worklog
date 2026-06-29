@@ -9,6 +9,7 @@
 
 import Foundation
 @testable import MyWorkLog
+@testable import WorkLogKit
 
 /// `WorkSessionUseCase`의 인메모리 가짜 구현.
 actor FakeWorkSessionUseCase: WorkSessionUseCase {

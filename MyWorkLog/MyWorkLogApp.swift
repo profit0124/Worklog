@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import WorkLogKit
 
 @main
 struct MyWorkLogApp: App {

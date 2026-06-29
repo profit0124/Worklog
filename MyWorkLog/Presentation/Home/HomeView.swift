@@ -6,11 +6,13 @@
 //
 
 import SwiftUI
+import WorkLogKit
 
 struct HomeView: View {
     /// 기록 상세 목적지 빌더 — App 계층이 주입한다(Home은 Records 타입을 모른다).
     private let recordDetail: (WorkSession) -> AnyView
     @State private var model: HomeViewModel
+    @Environment(\.scenePhase) private var scenePhase
 
     init(
         model: HomeViewModel,
@@ -51,6 +53,12 @@ struct HomeView: View {
         // 화면이 사라지면 구독도 함께 취소된다.
         .task { await model.observe() }
         .refreshable { await model.load() }
+        // 위젯(별도 프로세스)에서 출퇴근한 변경을 앱 복귀 시 반영한다.
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active {
+                Task { await model.load() }
+            }
+        }
     }
 }
 

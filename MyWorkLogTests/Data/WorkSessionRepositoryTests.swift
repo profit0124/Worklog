@@ -8,6 +8,7 @@
 import Testing
 import Foundation
 @testable import MyWorkLog
+@testable import WorkLogKit
 
 @Suite("WorkSessionRepository")
 struct WorkSessionRepositoryTests {
